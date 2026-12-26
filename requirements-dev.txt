@@ -1,0 +1,1 @@
+playwright  # so' para os testes de API e interface

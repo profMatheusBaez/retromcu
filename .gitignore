@@ -1,0 +1,7 @@
+# segredos e dados locais: nunca publicar
+data/
+# gerados
+.venv/
+build/
+__pycache__/
+*.pyc

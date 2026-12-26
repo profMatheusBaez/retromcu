@@ -1,0 +1,20 @@
+# Progresso
+## 26/12/2026
+- Fases 0 a 7 concluídas. Resultados em `docs/validation/VALIDATION.md`.
+- Serviço `retromcu` do usuário instalado com início no boot, com autorização do dono.
+- Monitor serial do FPGA Lab desligado: ele e o RetroMCU disputavam a mesma porta. Os arquivos dele não foram alterados.
+- A SRAM da FPGA contém o RetroMCU. Flash e BL702 não foram tocados.
+
+## Defeitos encontrados e corrigidos na integração
+- A serial podia ser fechada no meio de uma leitura e gerar erro no servidor; agora a trava é a mesma.
+- O aviso de breakpoint não aparecia quando o programa parava rápido demais para a tela ver o estado "rodando".
+- Em alta velocidade, o diagrama misturava a instrução amostrada com registradores lidos um instante depois; agora vêm do mesmo evento.
+- Tocar em uma entrada virtual logo após mudar o modo podia desfazer o modo.
+- No celular, a página ficava mais larga que a tela.
+
+## Pendente
+- Ligar um LED e um botão externos nos conectores J5, J6, J12 e J14.
+
+## Teste físico
+- 26/12/2026: o usuário apertou os botões da Dock e viu os LEDs acenderem (experimento 7).
+- 26/12/2026: o usuário abriu o RetroMCU Studio no iPhone e funcionou.

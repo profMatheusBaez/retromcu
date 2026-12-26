@@ -1,0 +1,464 @@
+[
+ {
+  "file": "01_entradas_k.asm",
+  "title": "Ler as entradas K",
+  "goal": "Entender como um sinal externo entra no processador e chega ao acumulador.",
+  "explain": [
+   [
+    "TKA",
+    "copia os quatro pinos K para o acumulador, passando pela ALU"
+   ],
+   [
+    "TAM",
+    "guarda o acumulador na RAM, no endereço apontado por X e Y"
+   ],
+   [
+    "BR LACO",
+    "volta ao início; o status está em 1, então sempre desvia"
+   ]
+  ],
+  "wiring": [
+   "Sem fiação: use os botões S0 a S3 da Dock (K1, K2, K4, K8)",
+   "Ou ligue um botão entre 3V3 e o pino K desejado no J12"
+  ],
+  "gpios": [
+   "K1",
+   "K2",
+   "K4",
+   "K8"
+  ],
+  "expected": "A e M(0,0) repetem o estado dos botões. S0 e S2 juntos dão 5 (0101).",
+  "test": [
+   "Carregue e execute",
+   "Aperte S0: A deve mostrar 1",
+   "Aperte S0 e S1: A deve mostrar 3"
+  ],
+  "input": "k",
+  "leds": "R",
+  "id": 1,
+  "opla": "direta"
+ },
+ {
+  "file": "02_acender_led.asm",
+  "title": "Piscar um LED",
+  "goal": "Ligar e desligar uma saída R e criar uma espera com laços.",
+  "explain": [
+   [
+    "TCY 0",
+    "Y escolhe qual saída R será afetada"
+   ],
+   [
+    "SETR / RSTR",
+    "ligam e desligam a saída apontada por Y"
+   ],
+   [
+    "CALLL ESPERA",
+    "chama uma rotina em outra página: vira LDP + CALL"
+   ],
+   [
+    "DYN, DAN, DMAN",
+    "decrementam e deixam o status em 0 no fim da contagem"
+   ]
+  ],
+  "wiring": [
+   "Sem fiação: veja o LED 0 da Dock",
+   "LED com resistor de 330 Ω entre R0 (J5, pino 5) e GND"
+  ],
+  "gpios": [
+   "R0"
+  ],
+  "expected": "R0 muda a cada 0,17 s com o oscilador em 300 kHz.",
+  "test": [
+   "Execute e observe o LED 0",
+   "Reduza o clock para 100 kHz: a piscada fica três vezes mais lenta"
+  ],
+  "input": null,
+  "leds": "R",
+  "id": 2,
+  "opla": "direta"
+ },
+ {
+  "file": "03_contador_4_bits.asm",
+  "title": "Contador de 4 bits",
+  "goal": "Ver a contagem binária de 0 a 15 e a volta a zero.",
+  "explain": [
+   [
+    "IMAC",
+    "A recebe RAM + 1; a RAM só muda quando TAM grava"
+   ],
+   [
+    "TDO",
+    "leva A e SL ao registrador das saídas O"
+   ],
+   [
+    "YNEA",
+    "aqui serve para zerar SL, que controla OSL"
+   ]
+  ],
+  "wiring": [
+   "Sem fiação: os LEDs 0 a 3 da Dock mostram O1, O2, O4 e O8",
+   "Ou quatro LEDs com resistor de 330 Ω no J6, pinos 5 a 8"
+  ],
+  "gpios": [
+   "O1",
+   "O2",
+   "O4",
+   "O8"
+  ],
+  "expected": "Contagem 0000, 0001, 0010… até 1111 e recomeça.",
+  "test": [
+   "Execute e confira a sequência binária",
+   "Pause e compare M(0,0) com os LEDs"
+  ],
+  "input": null,
+  "leds": "O",
+  "id": 3,
+  "opla": "direta"
+ },
+ {
+  "file": "04_aritmetica.asm",
+  "title": "Aritmética e carry",
+  "goal": "Observar soma, subtração, complemento de dois e o carry indo para o status.",
+  "explain": [
+   [
+    "AMAAC",
+    "soma a RAM ao acumulador"
+   ],
+   [
+    "SAMAN",
+    "RAM menos A, calculado como RAM + (complemento de A) + 1"
+   ],
+   [
+    "CPAIZ",
+    "troca o sinal de A"
+   ],
+   [
+    "A8AAC",
+    "soma 8; se passar de 15, o status fica em 1 e o BR desvia"
+   ]
+  ],
+  "wiring": [
+   "Nenhuma ligação"
+  ],
+  "gpios": [],
+  "expected": "Arquivo 0 da RAM: 9, 6, 15, 3, 13, 1, 1.",
+  "test": [
+   "Avance instrução por instrução",
+   "Toque na ALU antes de cada soma e confira P, N e o resultado"
+  ],
+  "input": null,
+  "leds": "R",
+  "id": 4,
+  "opla": "direta"
+ },
+ {
+  "file": "05_memoria_ram.asm",
+  "title": "Escrever e ler a RAM",
+  "goal": "Entender a RAM como 4 arquivos (X) de 16 palavras (Y).",
+  "explain": [
+   [
+    "TYA + TAM",
+    "gravam em cada palavra o seu próprio número"
+   ],
+   [
+    "LDX",
+    "troca de arquivo sem mexer em Y"
+   ],
+   [
+    "IYC",
+    "status 1 só quando Y volta de 15 para 0: fim do laço"
+   ]
+  ],
+  "wiring": [
+   "Nenhuma ligação"
+  ],
+  "gpios": [],
+  "expected": "Arquivos 0 e 1 contêm 0, 1, 2 … 15.",
+  "test": [
+   "Abra a RAM e execute em velocidade lenta",
+   "Acompanhe o destaque de leitura e de escrita"
+  ],
+  "input": null,
+  "leds": "R",
+  "id": 5,
+  "opla": "direta"
+ },
+ {
+  "file": "06_bits.asm",
+  "title": "Manipular bits",
+  "goal": "Ligar, desligar e testar um bit sem alterar os outros.",
+  "explain": [
+   [
+    "SBIT / RBIT",
+    "ligam ou desligam um bit de M(X,Y)"
+   ],
+   [
+    "TBIT1",
+    "põe no status o valor do bit; o BR seguinte decide"
+   ]
+  ],
+  "wiring": [
+   "Sem fiação: LEDs 2 e 3 da Dock"
+  ],
+  "gpios": [
+   "R2",
+   "R3"
+  ],
+  "expected": "M(0,0) termina em 1010; R2 e R3 ligados.",
+  "test": [
+   "Avance passo a passo",
+   "Antes de cada TBIT1, preveja se o BR vai desviar"
+  ],
+  "input": null,
+  "leds": "R",
+  "id": 6,
+  "opla": "direta"
+ },
+ {
+  "file": "07_botoes.asm",
+  "title": "Botões controlam LEDs",
+  "goal": "Combinar entrada, teste de bit e saída.",
+  "explain": [
+   [
+    "TKA + TAM",
+    "fotografam os botões na RAM"
+   ],
+   [
+    "TBIT1 n",
+    "testa cada botão"
+   ],
+   [
+    "SETR / RSTR",
+    "copiam o resultado para R0 a R3"
+   ]
+  ],
+  "wiring": [
+   "Sem fiação: botões S0 a S3 e LEDs 0 a 3 da Dock"
+  ],
+  "gpios": [
+   "K1",
+   "K2",
+   "K4",
+   "K8",
+   "R0",
+   "R1",
+   "R2",
+   "R3"
+  ],
+  "expected": "Cada botão acende o LED de mesmo número enquanto pressionado.",
+  "test": [
+   "Aperte um botão por vez",
+   "Aperte dois juntos: os dois LEDs acendem"
+  ],
+  "input": "k",
+  "leds": "R",
+  "id": 7,
+  "opla": "direta"
+ },
+ {
+  "file": "08_saidas_o.asm",
+  "title": "Registrador de saída O",
+  "goal": "Ver que O recebe A e a trava de status (SL) ao mesmo tempo.",
+  "explain": [
+   [
+    "YNEA",
+    "compara Y com A e guarda o resultado em SL"
+   ],
+   [
+    "TDO",
+    "transfere os cinco bits de uma vez"
+   ]
+  ],
+  "wiring": [
+   "Sem fiação: LEDs 0 a 4 da Dock mostram O1, O2, O4, O8 e OSL"
+  ],
+  "gpios": [
+   "O1",
+   "O2",
+   "O4",
+   "O8",
+   "OSL"
+  ],
+  "expected": "O repete K; OSL acende se algum botão estiver apertado.",
+  "test": [
+   "Solte tudo: todos apagados",
+   "Aperte S2: O4 e OSL acendem"
+  ],
+  "input": "k",
+  "leds": "O",
+  "id": 8,
+  "opla": "direta"
+ },
+ {
+  "file": "09_saidas_r.asm",
+  "title": "Luz que corre nas saídas R",
+  "goal": "Usar Y como endereço das saídas R.",
+  "explain": [
+   [
+    "TMY",
+    "Y recebe a posição guardada na RAM"
+   ],
+   [
+    "ALEC 10",
+    "status 1 enquanto a posição for válida"
+   ]
+  ],
+  "wiring": [
+   "LEDs 0 a 5 da Dock mostram R0 a R5",
+   "Para ver todas: LEDs com 330 Ω em R0–R7 (J5) e R8–R10 (J14, pinos 5, 7 e 8)"
+  ],
+  "gpios": [
+   "R0",
+   "R1",
+   "R2",
+   "R3",
+   "R4",
+   "R5",
+   "R6",
+   "R7",
+   "R8",
+   "R9",
+   "R10"
+  ],
+  "expected": "Um único LED aceso por vez, de R0 a R10, e recomeça.",
+  "test": [
+   "Execute e acompanhe o monitor de GPIOs"
+  ],
+  "input": null,
+  "leds": "R",
+  "id": 9,
+  "opla": "direta"
+ },
+ {
+  "file": "10_sete_segmentos.asm",
+  "title": "Display de sete segmentos",
+  "goal": "Entender a PLA de saída, que converte 5 bits em 8 sinais.",
+  "explain": [
+   [
+    "YNEA",
+    "deixa SL em 1 e escolhe a metade da PLA com os segmentos"
+   ],
+   [
+    "TDO",
+    "envia o número; a PLA devolve os segmentos"
+   ]
+  ],
+  "wiring": [
+   "Display de catodo comum: segmentos a, b, c, d, e, f, g em O0 a O6 (J6, pinos 5 a 11), cada um com 330 Ω",
+   "Catodo comum: transistor NPN com a base em R0 por 1 kΩ. Não ligue o catodo direto em R0"
+  ],
+  "gpios": [
+   "O0",
+   "O1",
+   "O2",
+   "O3",
+   "O4",
+   "O5",
+   "O6",
+   "R0"
+  ],
+  "expected": "Dígitos de 0 a F em sequência.",
+  "test": [
+   "Compare o display virtual da tela com o físico"
+  ],
+  "input": null,
+  "leds": "O",
+  "opla": "seg7",
+  "id": 10
+ },
+ {
+  "file": "11_teclado_matricial.asm",
+  "title": "Teclado matricial 4×4",
+  "goal": "Ler 16 teclas com 8 fios, por varredura.",
+  "explain": [
+   [
+    "SETR",
+    "energiza uma linha por vez"
+   ],
+   [
+    "TKA",
+    "lê as colunas daquela linha"
+   ],
+   [
+    "AMAAC duas vezes",
+    "calcula 4 × linha"
+   ]
+  ],
+  "wiring": [
+   "Linhas do teclado em R0 a R3 (J5, pinos 5 a 8), cada uma com diodo 1N4148 (catodo para o teclado)",
+   "Colunas em K1 a K8 (J12, pinos 5 a 8)",
+   "Sem teclado físico: use o teclado virtual"
+  ],
+  "gpios": [
+   "R0",
+   "R1",
+   "R2",
+   "R3",
+   "K1",
+   "K2",
+   "K4",
+   "K8"
+  ],
+  "expected": "O mostra o número da tecla, de 0 a 15.",
+  "test": [
+   "Aperte cada tecla e confira o código em O"
+  ],
+  "input": "keypad",
+  "leds": "O",
+  "id": 11,
+  "opla": "direta"
+ },
+ {
+  "file": "12_calculadora.asm",
+  "title": "Calculadora simples",
+  "goal": "Juntar varredura, sub-rotinas, aritmética BCD e display em um programa de várias páginas.",
+  "explain": [
+   [
+    "A6AAC",
+    "correção BCD: somar 6 equivale a tirar 10 em 4 bits"
+   ],
+   [
+    "CPAIZ",
+    "mostra o módulo quando o resultado é negativo"
+   ],
+   [
+    "BL / CALLL",
+    "desvios e chamadas entre páginas"
+   ]
+  ],
+  "wiring": [
+   "Teclado como no experimento 11 e display como no 10; o comum do display fica sempre ligado ao GND",
+   "R4 = vai-um, R5 = negativo",
+   "Sem fiação: use o teclado e o display virtuais"
+  ],
+  "gpios": [
+   "R0",
+   "R1",
+   "R2",
+   "R3",
+   "R4",
+   "R5",
+   "K1",
+   "K2",
+   "K4",
+   "K8",
+   "O0",
+   "O1",
+   "O2",
+   "O3",
+   "O4",
+   "O5",
+   "O6"
+  ],
+  "expected": "5 A 3 F mostra 8. 9 A 9 F mostra 8 com R4 aceso (18). 4 B 9 F mostra 5 com R5 aceso (−5).",
+  "test": [
+   "Tecle 5, A, 3, F",
+   "Tecle C para limpar",
+   "Um dígito por número: não é uma calculadora de vários dígitos"
+  ],
+  "input": "calc",
+  "leds": "R",
+  "opla": "seg7",
+  "id": 12
+ }
+]
