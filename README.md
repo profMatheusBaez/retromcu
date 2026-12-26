@@ -15,6 +15,15 @@ O selo no topo diz de onde vêm os dados: *FPGA real* ou *Simulação*. Os dois 
 - `scripts/install.sh`: cria o ambiente Python local, sem sudo. É a única etapa que usa a internet.
 - `scripts/start.sh`: inicia em primeiro plano. Não use junto com o serviço.
 - `scripts/service.sh install` ou `remove`: serviço systemd do usuário.
+- Bitstream pronto, só para a Tang Primer 20K (GW2A-18C) com a Dock. Na pasta do projeto:
+
+```
+mkdir -p build && cd build
+curl -LO https://github.com/profMatheusBaez/retromcu/releases/latest/download/retromcu.fs
+curl -LO https://github.com/profMatheusBaez/retromcu/releases/latest/download/retromcu.fs.sha256
+sha256sum -c retromcu.fs.sha256
+```
+
 - `scripts/build.sh 27`: refaz o bitstream (cerca de 1,5 min). Copie `build/fpga-27/retromcu.fs` para `build/retromcu.fs`.
 - `scripts/program.sh`: grava a SRAM pela linha de comando.
 - `scripts/test.sh` e `scripts/test.sh hw`: testes sem a placa e com a placa.
