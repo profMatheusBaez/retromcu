@@ -7,10 +7,10 @@ with sync_playwright() as p:
     c = p.chromium.launch(executable_path="/usr/bin/chromium").new_context(bypass_csp=True, **kw); g = c.new_page(); er = []; g.on("pageerror", lambda e: er.append(str(e)))
     g.on("response", lambda x: er.append(f"{x.status} {x.url}") if x.status >= 400 else None)
     if not edu: assert c.request.post(B + "api/login", data={"pin": open(f"{R}/data/pin").read().strip()}, headers=H).ok and c.request.post(B + "api/connect", data={"mode": mode}, headers=H).ok
-    g.goto(B + "#licoes/u1"); g.wait_for_selector(".fases"); D = g.evaluate("async () => (await import(new URL('unidades-dados.js', document.baseURI))).UNIDADES.flatMap(u => u.fases.map(f => [f.id, f.telas.map(t => ({ ...t, val: 0 }))]))")
+    un = a[3][:2] or "u1"; g.goto(B + f"#licoes/{un}"); g.wait_for_selector(".fases"); D = g.evaluate("async () => (await import(new URL('unidades-dados.js', document.baseURI))).UNIDADES.flatMap(u => u.fases.map(f => [f.id, f.telas.map(t => ({ ...t, val: 0 }))]))")
     assert g.locator(".fases button:disabled").count() == 4; quais = a[3].split(",") if a[3] else [f for f, _ in D]; n = 0
     shot = lambda s: out and g.screenshot(path=f"{out}/{ap}-{s}.png")
-    shot("u1"); fb = lambda ok=None: g.wait_for_selector("#lb .fb" + (".certo" if ok else ""), timeout=40000)
+    shot(un); fb = lambda ok=None: g.wait_for_selector("#lb .fb" + (".certo" if ok else ""), timeout=40000)
     for fase, telas in D:
         if fase not in quais: continue
         g.goto(B + f"#licoes/{fase}")
@@ -18,7 +18,7 @@ with sync_playwright() as p:
             g.wait_for_function("k => { const d = document.querySelector('#main').dataset; if (document.querySelector('#lb .note.bad')) throw Error(document.querySelector('#lb').textContent); return d.tela === k && d.pronta === '1'; }", arg=f"{fase}.{i}", timeout=30000)
             g.wait_for_timeout(500); shot(f"{fase}{i}a"); t = T["t"]
             if t == "iso":
-                for _ in range({"calc": 4, "abrir": 1, "receita": 4}[T["modo"]]):
+                for _ in range({"calc": 4, "receita": 4, "guardar": 2}.get(T["modo"], 1)):
                     g.wait_for_selector(".ib.alvo", timeout=9000)
                     if T["modo"] == "receita": g.wait_for_timeout(60); g.locator(".ib.alvo .tp").click(); g.wait_for_timeout(900); shot(f"{fase}{i}m{_}")
                     else: g.locator(".ib.alvo .tp").click()
@@ -31,7 +31,7 @@ with sync_playwright() as p:
                     for _ in range(k): v = g.evaluate("document.querySelector('#lr .at')?.textContent"); g.click("[data-a='1']"); g.wait_for_function("v => document.querySelector('#lr .at')?.textContent !== v", arg=v, timeout=9000); g.wait_for_timeout(120)
                 anda(1); para(); g.wait_for_function("d => document.querySelector('.dica')?.textContent === d", arg=T["cedo"]); anda(4); para(); g.wait_for_function("d => document.querySelector('.dica')?.textContent === d", arg=T["tarde"]); shot(f"{fase}{i}e"); anda(4); para(); fb(True)
             elif t == "troca":
-                for k, v in ((0, "3"), (1, "5"), (2, None)):
+                for k, v in {"u1f5": ((0, "3"), (1, "5"), (2, None)), "u2f5": ((0, "4"), (2, "5"), (1, None))}[fase]:
                     g.click(f"#lb [data-o='{k}']")
                     if v: g.wait_for_function("v => document.querySelector('.dica')?.textContent.startsWith('O visor mostrou ' + v)", arg=v, timeout=40000); shot(f"{fase}{i}e{k}")
                 fb(True)
@@ -39,7 +39,7 @@ with sync_playwright() as p:
                 g.click("[data-x='4']"); g.click("[data-y='3']"); g.click("#rodar"); g.wait_for_function("document.querySelector('.dica')?.textContent.startsWith('O visor mostrou 7')", timeout=40000); shot(f"{fase}{i}e")
                 x, y = {"6": (2, 4), "9": (5, 4)}[T["alvo"]]; g.click(f"[data-x='{x}']"); g.click(f"[data-y='{y}']"); g.click("#rodar"); fb(True)
             elif t == "ordem":
-                for k in range(5): g.click(f"[data-o='{k}']")
+                for k in range(len(T["itens"])): g.click(f"[data-o='{k}']")
             elif t in ("escolha", "prever"): g.click(f"#lb [data-o='{T.get('certa', 0)}']")
             fb()
             if t == "prever": v = g.evaluate("document.querySelector('#main').dataset.certa"); assert v in T["op"] and (g.locator("#lb .fb.certo").count() == 1) == (T["op"][0] == v), (fase, i, v)
