@@ -30,7 +30,7 @@ function block(id) {
   const T = (tx, dx, dy, c = "", f) => mk("text", { x: x + dx, y: y + dy, class: c, ...(f ? { "data-f": f } : {}) }, g, tx), n = NAMES[id];
   if (id === "clk") { T("Clock", 10, 29); const n0 = 66, cw = (w - n0 - 8) / 6; for (let i = 0; i < 6; i++) { mk("rect", { class: "ph", "data-p": i, x: x + n0 + i * cw, y: y + 9, width: cw - 5, height: H - 18, rx: 3 }, g); mk("text", { class: "pht", "data-p": i, x: x + n0 + i * cw + (cw - 5) / 2, y: y + H / 2 + 5 }, g, "T" + i); } }
   else if (id === "rom") { T(n, 10, 20); T("", 10, 46, "sm", "ad"); T("", 10, 72, "v", "bus"); T("", 10, 97, "sm", "nx"); }
-  else if (["pc", "sr", "pa", "pb"].includes(id)) { T(id.toUpperCase(), 9, H / 2 + 5); T("", 38, H / 2 + 6, "v", "v"); if (id === "pc" || id === "sr") T("", w - 32, H / 2 + 5, "sm", "q"); }
+  else if (["pc", "sr", "pa", "pb"].includes(id)) { T(id.toUpperCase(), 9, H / 2 + 5); T("", 38, H / 2 + 6, "v", "v"); if (id === "pc" || id === "sr") T("", w - (w < 100 ? 26 : 32), H / 2 + 5, "sm", "q"); }
   else if (id === "ir") { T("Instrução", 10, 19); T("", 10, 43, "v", "v"); T("", w - 64, 19, "sm", "h"); }
   else if (id === "dec") { T(n, 10, 20); for (let i = 0; i < 5; i++) T("", 10 + (i % 2) * (w / 2 - 6), 46 + (i >> 1) * 25, "sm", "m" + i); }
   else if (id === "cki") { T(n, 7, 20); T("", 10, 46, "v", "v"); }
@@ -53,8 +53,8 @@ function render(v) {
   set("ir", "v", v.ir_valid ? dec(v.ir) : "vazio"); set("ir", "h", v.ir_valid ? `${hex(v.ir_addr >> 6)}:${hex(v.ir_addr & 63, 2)}` : "");
   const m = v.ir_valid ? S.isa.ops[mn(v.ir)].micro : []; for (let i = 0; i < 5; i++) set("dec", "m" + i, m[i] ?? "");
   set("cki", "v", hex(cki(v.ir, v.k))); lights("kp", v.flags & 1 ? kvirt(v) : v.k_phys); lights("r", v.r); lights("opad", pla ? v.opla : v.o); $$("[data-o]", svg).forEach((t, i) => t.textContent = pla ? "O" + i : ["O1", "O2", "O4", "O8", "OSL", "", "", ""][i]);
-  for (const k of ["a", "x", "y"]) { set(k, "v", hex(v[k])); lights(k, v[k]); } set("s", "v", v.s); set("sl", "v", v.sl); set("o", "v", hex(v.o, 2)); lights("o", v.o); set("opla", "v", hex(v.opla, 2)); $("#b-opla", svg).style.opacity = pla ? 1 : .45;
-  set("pmux", "v", hex(v.p)); set("nmux", "v", hex(v.n)); const t = v.p + v.n + v.cin; set("alu", "e", `${hex(v.p)}+${hex(v.n)}${v.cin ? "+1" : ""}=${hex(t & 15)}`); set("alu", "c", `carry ${t >> 4}  ${v.p === v.n ? "P = N" : "P ≠ N"}`);
+  for (const k of ["a", "x", "y"]) { set(k, "v", hex(v[k])); lights(k, v[k]); } set("s", "v", v.s); set("sl", "v", v.sl); set("o", "v", hex(v.o, 2)); lights("o", v.o); set("opla", "v", hex(v.opla, 2)); $("#b-opla", svg).style.opacity = pla ? "" : .45;
+  set("pmux", "v", hex(v.p)); set("nmux", "v", hex(v.n)); const t = v.p + v.n + v.cin; set("alu", "e", `${hex(v.p)}+${hex(v.n)}${v.cin ? "+1" : ""}=${v.phase === 1 ? "?" : hex(t & 15)}`); set("alu", "c", v.phase === 1 ? "" : `carry ${t >> 4}  ${v.p === v.n ? "P = N" : "P ≠ N"}`);
   set("ram", "ad", `M(${v.x},${v.y})`); if (v.ram) { const cur = v.x << 4 | v.y; $$("#b-ram rect.cell", svg).forEach(c => { const i = +c.dataset.c; c.classList.toggle("nz", v.ram[i] > 0); c.classList.toggle("cur", i === cur); }); $$("#b-ram text.ct", svg).forEach(c => c.textContent = hex(v.ram[c.dataset.c])); }
 }
 export const kvirt = v => { let k = v.virt & 15; const m = S.info.cfg?.matrix ?? 0; for (let i = 0; i < 4; i++) if (v.r >> i & 1) k |= m >> 4 * i & 15; return k; };
@@ -62,6 +62,7 @@ const rev = c => (c & 1) << 3 | (c & 2) << 1 | (c & 4) >> 1 | c >> 3;
 export function cki(ir, k) { if (ir < 8 || (ir >= 0x40 && ir < 0x80)) return rev(ir & 15); if (ir < 16) return k; if (ir >> 4 === 3) return 15 ^ 1 << ((ir & 1) << 1 | ir >> 1 & 1); return 0; }
 
 // ---- fluxos de uma instrucao, por pulso T0..T5 ----
+const nextOp = e => queue[0]?.cycle === e.cycle + 1 ? queue[0].ir : S.snap?.cycle === e.cycle + 1 ? S.snap.ir : null;
 function flows(e, before) {
   const name = mn(e.ir), m = S.isa.ops[name].micro, T = [[], [], [], [], [], []], f = (t, p, v) => T[t].push([p, v]), c = cki(e.ir, e.k), sum = e.p + e.n + e.cin & 15, has = x => m.includes(x), s0 = before?.s ?? 1, cl0 = before?.cl ?? 0;
   if (e.ir >= 0x40 && e.ir < 0x80 || e.ir < 8 && has("CKP") || e.ir >> 2 === 0x0E) f(0, "ircki", dec(e.ir).split(" ")[1] ?? hex(c));
@@ -75,7 +76,7 @@ function flows(e, before) {
   if (name === "TDO") { f(3, "ao", hex(e.o & 15)); f(3, "slo", e.o >> 4); } if (name === "TDO" || name === "CLO") { if (S.snap?.flags & FLAG.PLA) { f(3, "oopla", hex(e.o, 2)); f(3, "oplapad", hex(e.opla, 2)); } else f(3, "opad", hex(e.o, 2)); }
   if ((name === "BR" || name === "CALL") && s0) { if (name === "CALL") { if (!cl0) f(0, "pcsr", hex(e.sr, 2)); f(0, "papb", hex(e.pb)); } if (!cl0) f(0, "pbpa", hex(e.pa)); f(0, "irpc", hex(e.ir & 63, 2)); }
   if (name === "RETN") { if (cl0) f(0, "srpc", hex(e.pc, 2)); f(0, "pbpa", hex(e.pa)); }
-  f(4, "pcrom", hex(e.pc, 2)); f(4, "parom", hex(e.pa)); f(4, "romir", S.snap?.cycle === e.cycle + 1 ? hex(S.snap.ir, 2) : "…"); f(5, "irdec", ""); return T;
+  f(4, "pcrom", hex(e.pc, 2)); f(4, "parom", hex(e.pa)); const nx = nextOp(e); f(4, "romir", nx != null ? hex(nx, 2) : "…"); f(5, "irdec", ""); return T;
 }
 const TARGET = { ircki: "cki", kcki: "cki", ckip: "pmux", ckin: "nmux", ckiram: "ram", ramp: "pmux", yp: "pmux", an: "nmux", palu: "alu", nalu: "alu", alua: "a", aluy: "y", aram: "ram", xram: "ram", yram: "ram", yr: "r", alus: "s", ssl: "sl", slo: "o", ao: "o", oopla: "opla", oplapad: "opad", opad: "opad", irpc: "pc", irpb: "pb", irx: "x", pcsr: "sr", srpc: "pc", papb: "pb", pbpa: "pa", pcrom: "rom", parom: "rom", romir: "ir", irdec: "dec" };
 const SRC = { ircki: "ir", kcki: "kp", ckip: "cki", ckin: "cki", ckiram: "cki", ramp: "ram", yp: "y", an: "a", alua: "alu", aluy: "alu", aram: "a", yr: "y", alus: "alu", ao: "a", slo: "sl", srpc: "sr", pbpa: "pb", papb: "pa", irpc: "ir", irx: "ir", irpb: "ir" };
@@ -90,10 +91,10 @@ function light(list, ms, e) {
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function play(e, budget, final) {
   const before = { ...view }, T = flows(e, before); view = { ...view, ir: e.ir, ir_addr: e.ir_addr, ir_valid: true }; now(e, before);
-  const apply = t => { if (t === 0) Object.assign(view, { k: e.k, p: e.p, n: e.n, cin: e.cin, mrd: e.mrd, pc: e.pc, pa: e.pa, sr: e.sr, cl: e.cl }, e.ir >= 0x80 || e.ir === 0x0F ? { pb: e.pb } : {}); if (t === 2 && e.we && view.ram) { view.ram = [...view.ram]; view.ram[e.mar] = e.mwr; } if (t === 3) Object.assign(view, { a: e.a, x: e.x, y: e.y, s: e.s, sl: e.sl, pb: e.pb, o: e.o, r: e.r, opla: e.opla }); render(view); };
+  const apply = t => { if (t === 0) Object.assign(view, { k: e.k, p: e.p, n: e.n, cin: e.cin, mrd: e.mrd, pc: e.pc, pa: e.pa, sr: e.sr, cl: e.cl, rom_bus: null }, e.ir >= 0x80 || e.ir === 0x0F ? { pb: e.pb } : {}); if (t === 2 && e.we && view.ram) { view.ram = [...view.ram]; view.ram[e.mar] = e.mwr; } if (t === 3) Object.assign(view, { a: e.a, x: e.x, y: e.y, s: e.s, sl: e.sl, pb: e.pb, o: e.o, r: e.r, opla: e.opla }); if (t === 4) view.rom_bus = nextOp(e); render(view); detail(); };
   const seq = simple ? [["Buscar", 4, [["pcrom", hex(e.ir_addr & 63, 2)], ["parom", hex(e.ir_addr >> 6)], ["romir", hex(e.ir, 2)]]], ["Decodificar", 5, [["irdec", ""]]], ["Ler e calcular", 1, [...T[0], ...T[1]]], ["Guardar", 3, [...T[2], ...T[3]]]] : T.map((l, i) => [null, i, l]);
   const live = seq.filter(q => q[2].length), ms = budget / live.length;
-  for (const [nm, t, list] of live) { clear(); phase(t); if (simple) { $("#stage", side).textContent = nm; if (t === 1) apply(0); if (t === 3) { apply(2); apply(3); } } else for (let i = 0; i <= t; i++) if (i === t || !T[i].length) apply(i); light(list, ms, e); await wait(ms); if (playing?.stop) return; }
+  for (const [nm, t, list] of live) { clear(); phase(t); if (simple) { const st = $("#stage"); if (st) st.textContent = nm; if (t === 1) apply(0); if (t === 3) { apply(2); apply(3); } } else for (let i = 0; i <= t; i++) if (i === t || !T[i].length) apply(i); light(list, ms, e); await wait(ms); if (playing?.stop) return; }
   clear(); if (final) { view = { ...S.snap }; render(view); }
 }
 async function pump() { if (playing) return; playing = {}; while (queue.length && host?.isConnected) { const e = queue.shift(), n = queue.length; await play(e, Math.max(140, Math.min(2100 / speed, n ? 1000 / (n + 1) : 9e9, S.snap?.running ? 850 : 9e9)), !n); if (playing.stop) break; } const st = playing.stop; playing = null; if (st && queue.length) pump(); else if (S.snap && host?.isConnected) { view = { ...S.snap }; render(view); detail(); } }
@@ -156,3 +157,14 @@ export function bench(main) {
   queue = []; build($("#die")); if (S.history.length && S.snap?.cycle > 1) now(S.history.at(-1), null); else now(null);
   let tall = $("#die").clientWidth < 700; new ResizeObserver(() => { const d = $("#die"); if (d && d.clientWidth && (d.clientWidth < 700) !== tall) { tall = !tall; build(d); } }).observe($("#die"));
 }
+
+// ---- uso pelas licoes ----
+export const busy = () => !!playing || queue.length > 0;
+export function mount(box) { simple = false; sel = null; queue = []; build(box); }
+// mostra so' os blocos pedidos e enquadra a regiao deles
+export function focusOn(ids) {
+  $$(".blk", svg).forEach(b => b.classList.toggle("dim", !!ids && !ids.includes(b.id.slice(2)))); svg.classList.toggle("focado", !!ids); if (!ids) return zoom(0);
+  const R = ids.map(i => L.b[i]), x0 = Math.min(...R.map(r => r[0])) - 26, y0 = Math.min(...R.map(r => r[1])) - 26, x1 = Math.max(...R.map(r => r[0] + r[2])) + 26, y1 = Math.max(...R.map(r => r[1] + r[3])) + 26;
+  vb = [x0, y0, Math.max(x1 - x0, L.vb[0] * .4), y1 - y0]; vb[0] -= (vb[2] - (x1 - x0)) / 2; setvb();
+}
+export const setSpeed = v => { speed = v; };

@@ -8,7 +8,9 @@ export const hex = (v, n = 1) => v.toString(16).toUpperCase().padStart(n, "0"), 
 export const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export function el(html) { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; }
 let tt; export function toast(m, bad) { const t = $("#toast"); t.textContent = m; t.className = "show" + (bad ? " bad" : ""); clearTimeout(tt); tt = setTimeout(() => t.className = "", bad ? 6000 : 2600); }
+let local = null; export const usarLocal = f => { local = f; };          // troca o servidor por um chip simulado no navegador
 export async function api(path, body) {
+  if (local) return local(path, body);
   let r; try { r = await fetch("/api/" + path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json", "X-RetroMCU": "1" }, body: JSON.stringify(body) }); }
   catch { throw Error("O servidor não respondeu. Verifique a rede."); }
   const d = r.headers.get("content-type")?.includes("json") ? await r.json() : await r.text();
@@ -32,12 +34,13 @@ export const config = (x) => { const s = S.snap; if (!s) return; const base = wa
   const w = want = { ...base, ...x }; wantT = Date.now(); return chain = chain.then(() => cmd("config", w)).then(ok => { if (!ok) want = null; return ok; }); };
 export const curFlags = () => want && Date.now() - wantT < 1500 ? want.flags : S.snap.flags;
 on("info", () => { if (!S.info.mode) want = null; });
-export function socket() {
-  const w = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
-  w.onmessage = m => { const d = JSON.parse(m.data);
+export function receber(d) {
     if (d.type === "info") { const ch = d.mode !== S.info.mode; Object.assign(S.info, d); if (ch) { S.snap = null; S.history = []; S.skippedTotal = 0; } emit("info", d); }
     else { S.prev = S.snap; S.snap = d.snap; S.history.push(...d.events.map(e => ({ ...e, gap: 0 }))); if (d.skipped) { const i = S.history.length - d.events.length; if (S.history[i]) S.history[i].gap = d.skipped; S.skippedTotal += d.skipped; }
-      if (S.history.length > 600) S.history.splice(0, S.history.length - 500); S.stamp = Date.now(); emit("state", d); } };
+      if (S.history.length > 600) S.history.splice(0, S.history.length - 500); S.stamp = Date.now(); emit("state", d); } }
+export function socket() {
+  const w = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
+  w.onmessage = m => receber(JSON.parse(m.data));
   w.onopen = () => { S.online = true; emit("net"); }; w.onclose = () => { S.online = false; emit("net"); setTimeout(socket, 1500); };
 }
 export const dec = op => S.isa.decode[op], mn = op => dec(op).split(" ")[0];

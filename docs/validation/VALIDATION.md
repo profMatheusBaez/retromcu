@@ -13,6 +13,8 @@ Resultados de 26/12/2026. "FPGA" quer dizer executado na placa.
 | `hw_test.py` | FPGA | 200 programas, 192.001 instruções, 256 opcodes, 0 repetições na serial |
 | `test_experiments.py` | Simulador e FPGA | Os 12 experimentos, com entradas virtuais |
 | `test_api.py` | Simulador e FPGA | PIN, CSRF, Host, entradas inválidas, carga e leitura de volta |
+| `test_chip_js.py` | Chip em JavaScript | Igual ao simulador em 9000 operações e 15.756 eventos |
+| `test_licoes.py` | FPGA e FPGA EDU | As 8 lições (51 telas) jogadas por inteiro; no FPGA EDU, também em tamanho de celular |
 | `test_ui.py` | Simulador e FPGA | 1.950 valores da tela iguais ao modelo; PIN, breakpoint, aviso de amostragem |
 
 Clock medido na FPGA: 300,00 kHz, 50.000 instruções por segundo. Fmax da síntese: 115,26 MHz para 27 MHz necessários.

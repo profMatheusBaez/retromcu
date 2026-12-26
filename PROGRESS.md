@@ -12,6 +12,12 @@
 - Tocar em uma entrada virtual logo após mudar o modo podia desfazer o modo.
 - No celular, a página ficava mais larga que a tela.
 
+- Durante a animação, a memória de programa mostrava o dado da busca anterior junto do endereço novo.
+
+## Lições
+- Oito lições integradoras no RetroMCU Studio e no módulo 16 do FPGA EDU.
+- Falta testar com alunos.
+
 ## Pendente
 - Ligar um LED e um botão externos nos conectores J5, J6, J12 e J14.
 

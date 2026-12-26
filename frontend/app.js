@@ -1,7 +1,8 @@
 import { S, on, emit, $, $$, h, api, act, cmd, socket, toast, ips, fmtHz } from "./core.js";
 import { bench } from "./die.js";
 import * as V from "./views.js";
-const AREAS = { bancada: ["Bancada", bench], programa: ["Programa", V.programa], inspecionar: ["Inspecionar", V.inspecionar], sinais: ["Sinais", V.sinais], experimentos: ["Experimentos", V.experimentos], placa: ["Placa", V.placa], manual: ["Manual", V.manual] };
+import { licoes } from "./licoes.js";
+const AREAS = { bancada: ["Bancada", bench], licoes: ["Lições", licoes], programa: ["Programa", V.programa], inspecionar: ["Inspecionar", V.inspecionar], sinais: ["Sinais", V.sinais], experimentos: ["Experimentos", V.experimentos], placa: ["Placa", V.placa], manual: ["Manual", V.manual] };
 let area; const go = () => { const [a, t] = location.hash.slice(1).split("/"); area = AREAS[a] ? a : "bancada"; $$("#nav button").forEach(b => { const o = b.dataset.a === area; b.classList.toggle("on", o); o ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); }); $("#nav .on")?.scrollIntoView({ inline: "center", block: "nearest" }); const m = $("#main"); m.scrollTop = 0; emit("leave"); AREAS[area][1](m, t); };
 $("#nav").innerHTML = Object.entries(AREAS).map(([k, [n]]) => `<button data-a="${k}">${n}</button>`).join(""); $("#nav").onclick = e => { const a = e.target.dataset.a; if (a) location.hash = a; }; addEventListener("hashchange", go);
 export const SPEEDS = [[.5, "1 instrução a cada 2 s"], [1, "1 instrução/s"], [2, "2 instruções/s"], [5, "5 instruções/s"], [20, "20 instruções/s"], [1000, "1.000 instruções/s"], [1e5 / 6, "100 kHz (mín. histórico)"], [3e5 / 6, "300 kHz (típico)"], [4e5 / 6, "400 kHz (máx. histórico)"], [1e6 / 6, "1 MHz (não histórico)"], [27e6 / 6, "27 MHz (não histórico)"]];

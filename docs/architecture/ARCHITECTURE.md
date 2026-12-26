@@ -26,6 +26,11 @@ Há três formas de observação, todas identificadas na tela:
 2. **Traço capturado:** 1024 instruções seguidas gravadas na velocidade real e lidas depois.
 3. **Telemetria amostrada:** cerca de 20 quadros por segundo. A tela diz quantas instruções ficaram de fora.
 
+## Lições e FPGA EDU
+O conteúdo fica em `frontend/licoes-dados.js` e o motor em `frontend/licoes.js`. `scripts/exporta_fpga_edu.py <pasta>` copia as lições para o site estático, onde `edu/chip.js` faz o papel da placa e `edu/tema.css` aplica o tema claro. Edite sempre aqui e exporte de novo.
+
+A RAM sobrevive ao reset, como no chip original; por isso cada lição começa com um programa curto que zera as 64 gavetas.
+
 ## Decisões
 | Decisão | Motivo |
 |---|---|

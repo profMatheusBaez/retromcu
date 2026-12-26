@@ -2,6 +2,27 @@
 
 O TI TMS1099 SE-1 (família TMS1000, 1974) recriado em Verilog na FPGA de uma Sipeed Tang Primer 20K Dock, com um laboratório web servido pelo Raspberry Pi: o **RetroMCU Studio**.
 
+![Bancada: a FPGA somando 9 + 6 na instrução AMAAC, com os barramentos acesos](docs/img/bancada.png)
+
+*Bancada: a FPGA real executa `AMAAC` (9 + 6 = 15) e a tela acende o caminho dos dados.*
+
+| Editor e montador | Analisador lógico |
+|---|---|
+| ![Editor Assembly com o programa de aritmética](docs/img/editor.png) | ![Formas de onda de 1024 instruções capturadas na FPGA](docs/img/analisador.png) |
+
+<img src="docs/img/celular.png" width="300" alt="Calculadora no celular: teclado virtual e display de sete segmentos mostrando 7">
+
+*No celular: a calculadora do experimento 12, com teclado e display na tela e o programa rodando na FPGA.*
+
+## Lições: como o chip funciona
+[![Lição no FPGA EDU: o 3 sai da gaveta, o 5 sai do acumulador, e os dois chegam à ULA](docs/img/licoes.png)](https://profmatheusbaez.github.io/fpga-edu/chip/)
+
+Oito lições interativas usam uma calculadora de bolso para explicar programa, memória, conta, carry, decisão e clock. Há duas formas de fazer:
+- **No navegador, sem placa:** [módulo 16 do FPGA EDU](https://profmatheusbaez.github.io/fpga-edu/chip/).
+- **Na FPGA real:** área *Lições* do RetroMCU Studio.
+
+Quer aprender eletrônica digital do zero antes? O [FPGA EDU](https://profmatheusbaez.github.io/fpga-edu/) começa pelo bit, com a mesma placa.
+
 ## Usar
 1. No iPhone ou computador, na mesma rede, abra `http://<nome-do-raspberry>.local:8100`.
 2. Ao primeiro comando, digite o PIN. No Raspberry: `cat ~/retromcu/data/pin`.
