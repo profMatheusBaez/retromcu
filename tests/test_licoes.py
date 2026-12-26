@@ -7,6 +7,7 @@ with sync_playwright() as p:
     c = p.chromium.launch(executable_path="/usr/bin/chromium").new_context(bypass_csp=True, **kw); g = c.new_page(); er = []; g.on("pageerror", lambda e: er.append(str(e)))
     g.on("response", lambda x: er.append(f"{x.status} {x.url}") if x.status >= 400 else None)
     if not edu: assert c.request.post(B + "api/login", data={"pin": open(f"{R}/data/pin").read().strip()}, headers=H).ok and c.request.post(B + "api/connect", data={"mode": mode}, headers=H).ok
+    g.add_init_script("localStorage['retromcu-ritmo'] = 'rápido'")
     g.goto(B + "#licoes"); g.wait_for_selector(".trilha"); n = 0; D = g.evaluate("async () => (await import(new URL('licoes-dados.js', document.baseURI))).LICOES.map(l => l.telas.map(t => ({ t: t.t, op: t.op, certa: t.certa, tecla: t.tecla ?? 0, itens: t.itens })))")
     shot = lambda s: out and g.screenshot(path=f"{out}/{ap}-{s}.png")
     shot("mapa")
@@ -21,8 +22,8 @@ with sync_playwright() as p:
             elif T["t"] == "bits":
                 for b in (8, 4, 2, 1): g.click(f"[data-b='{b}']")
             elif T["t"] in ("passo", "pulso"): g.click("#lb .go")
-            elif T["t"] == "tecla": g.click(f"[data-j='{T['tecla']}']")
-            elif T["t"] == "rodar": g.click("[data-j='0']"); g.click("[data-j='2']")
+            elif T["t"] == "tecla": g.click(f"#lb [data-j='{T['tecla']}']")
+            elif T["t"] == "rodar": g.click("#lb [data-j='0']"); g.click("#lb [data-j='2']")
             elif T["t"] == "ordem":
                 g.click("[data-o='3']"); assert g.locator(".cam .ok").count() == 0                   # fora de ordem nao vale
                 for k in range(len(T["itens"])): g.click(f"[data-o='{k}']")

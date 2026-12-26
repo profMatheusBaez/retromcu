@@ -20,6 +20,7 @@
 - Unidade 2 (Gavetas e conta): RAM, acumulador e ULA, com o desafio de somar três números.
 - Unidade 3 (Não coube! e caminhos): carry, Status e salto. Unidade 4 (O ritmo): as seis batidas e o caminho da tecla ao visor.
 - Corrigido: carregar um programa durante uma reconexão dava erro interno no servidor.
+- Lições mais didáticas, a pedido do professor: ritmo calmo (com normal e rápido), uma frase por movimento, a peça só muda quando o número chega, "Ver de novo", "Adiantar", receita numerada e em português, explicação ao tocar em peças e linhas, cenas vistas de frente. Os códigos (TCMIY etc.) só aparecem para quem ligar a opção.
 - Falta testar com alunos.
 
 ## Pendente
