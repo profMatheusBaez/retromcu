@@ -18,6 +18,8 @@
 - Oito lições integradoras no RetroMCU Studio e no módulo 16 do FPGA EDU.
 - Unidade 1 (A receita), com cinco fases e cenas isométricas; cada troca de linha é um programa que roda no chip.
 - Unidade 2 (Gavetas e conta): RAM, acumulador e ULA, com o desafio de somar três números.
+- Unidade 3 (Não coube! e caminhos): carry, Status e salto. Unidade 4 (O ritmo): as seis batidas e o caminho da tecla ao visor.
+- Corrigido: carregar um programa durante uma reconexão dava erro interno no servidor.
 - Falta testar com alunos.
 
 ## Pendente

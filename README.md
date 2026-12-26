@@ -17,7 +17,7 @@ O TI TMS1099 SE-1 (família TMS1000, 1974) recriado em Verilog na FPGA de uma Si
 ## Lições: como o chip funciona
 [![Lição no FPGA EDU: o 3 sai da gaveta, o 5 sai do acumulador, e os dois chegam à ULA](docs/img/licoes.png)](https://profmatheusbaez.github.io/fpga-edu/chip/)
 
-Oito lições interativas usam uma calculadora de bolso para explicar programa, memória, conta, carry, decisão e clock. A Unidade 1, com cinco fases, vai além: o aluno conduz o chip e conserta uma receita com defeito. Há duas formas de fazer:
+Oito lições interativas usam uma calculadora de bolso para explicar programa, memória, conta, carry, decisão e clock. Quatro unidades de cinco fases vão além: o aluno conduz o chip, prevê resultados e conserta receitas com defeito. Há duas formas de fazer:
 - **No navegador, sem placa:** [módulo 16 do FPGA EDU](https://profmatheusbaez.github.io/fpga-edu/chip/).
 - **Na FPGA real:** área *Lições* do RetroMCU Studio.
 

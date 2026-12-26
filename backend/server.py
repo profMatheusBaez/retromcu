@@ -155,8 +155,8 @@ class Cmd(BaseModel):
     slot: int = Field(0, ge=0, le=3); kind: int = Field(0, ge=0, le=5); value: int = Field(0, ge=0, le=1023); oneshot: bool = False
 @app.post("/api/cmd")
 async def cmd(b: Cmd):
-    d = S.dev; c = S.board_cfg
     async with S.lock:
+        d = S.dev; c = S.board_cfg                              # so' depois da trava: uma reconexao em andamento troca o dispositivo
         if b.cmd in ("run", "pause", "reset"): await call(lambda: getattr(d, b.cmd)())
         elif b.cmd == "step": await call(lambda: d.step(b.n))
         elif b.cmd == "microstep": await call(lambda: d.microstep(min(b.n, 255)))
@@ -198,9 +198,9 @@ def to_rom(b):
 def disassemble(b: Load): rom, _ = to_rom(b); return {"lines": asm.disassemble(rom)}
 @app.post("/api/load")
 async def load(b: Load):
-    rom, lines = to_rom(b); d = S.dev
+    rom, lines = to_rom(b)
     def go():
-        d.pause(); time.sleep(.005); d.write_prog(rom); back = d.read_prog()
+        d = S.dev; d.pause(); time.sleep(.005); d.write_prog(rom); back = d.read_prog()
         if back != rom: raise LinkError("a verificação da memória de programa falhou")
         d.reset(); d.trace_ctrl(0)
         if b.run: d.run()
