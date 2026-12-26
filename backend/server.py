@@ -77,13 +77,15 @@ async def life(app):
     t = asyncio.create_task(poller()); yield; t.cancel(); await drop()
 app = FastAPI(lifespan=life, docs_url=None, redoc_url=None, openapi_url=None)
 
+TAILNET = ipaddress.ip_network("100.64.0.0/10")          # Tailscale: aparelhos da conta do dono, com trafego cifrado
+def privado(ip): a = ipaddress.ip_address(ip); return a.is_private or a.version == 4 and a in TAILNET
 def local_request(client, host):
-    """So' enderecos privados, e Host conhecido (barra DNS rebinding)."""
+    """So' enderecos privados ou do Tailscale, e Host conhecido (barra DNS rebinding)."""
     try:
-        if not ipaddress.ip_address(client).is_private: return False
+        if not privado(client): return False
     except ValueError: return False
     h = (host or "").rsplit(":", 1)[0].lower().strip("[]"); me = socket.gethostname().lower()
-    try: return ipaddress.ip_address(h).is_private
+    try: return privado(h)
     except ValueError: return h in ("localhost", me, me + ".local")
 def authed(c): return hmac.compare_digest(c.cookies.get("retromcu", ""), TOKEN)
 

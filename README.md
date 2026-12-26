@@ -51,7 +51,7 @@ sha256sum -c retromcu.fs.sha256
 
 ## Segurança
 - Só endereços privados são atendidos; não abra a porta 8100 no roteador.
-- Ver é livre na rede local; controlar exige PIN. O tráfego é HTTP sem criptografia: use em rede confiável.
+- Ver é livre na rede local e no Tailscale (100.64.0.0/10); controlar exige PIN. Na rede local o tráfego é HTTP sem criptografia: use em rede confiável. Não ative o Tailscale Funnel.
 - O navegador só escolhe comandos de uma lista fixa. A gravação usa um único arquivo fixo e só a SRAM.
 - **Nos pinos, no máximo 3,3 V**, com 330 Ω em série em cada LED. Detalhes em `HARDWARE_SPEC.md`.
 
