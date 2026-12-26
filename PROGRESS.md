@@ -16,6 +16,7 @@
 
 ## Lições
 - Oito lições integradoras no RetroMCU Studio e no módulo 16 do FPGA EDU.
+- Unidade 1 (A receita), com cinco fases e cenas isométricas; cada troca de linha é um programa que roda no chip.
 - Falta testar com alunos.
 
 ## Pendente

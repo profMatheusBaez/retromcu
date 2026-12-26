@@ -5,10 +5,12 @@ R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert
 from assembler.tms1000 import isa, asm
 NODE = shutil.which("node") or glob.glob(f"{R}/.venv/lib/python3*/site-packages/playwright/driver/node")[0]     # o Playwright traz um Node
 D = os.path.join(sys.argv[1], "dist", "chip"); os.makedirs(D + "/vendor/fonts", exist_ok=True)
-for f in ("core.js", "die.js", "licoes.js", "licoes-dados.js", "style.css"): shutil.copy(f"{R}/frontend/{f}", D)
+for f in ("core.js", "die.js", "licoes.js", "licoes-dados.js", "unidades-dados.js", "iso.js", "style.css"): shutil.copy(f"{R}/frontend/{f}", D)
 for f in ("chip.js", "app.js", "index.html", "tema.css"): shutil.copy(f"{R}/edu/{f}", D)
 for f in os.listdir(f"{R}/frontend/vendor/fonts"): shutil.copy(f"{R}/frontend/vendor/fonts/{f}", D + "/vendor/fonts")
-js = "import('file://%s/licoes-dados.js').then(m => console.log(JSON.stringify([...new Set(m.LICOES.map(l => l.prog))].map(p => [p.nome, m.fonte(p)]).concat([[m.LIMPA.nome, m.LIMPA.asm]]))))" % D
+js = """const m = await import('file://%s/licoes-dados.js'), u = await import('file://%s/unidades-dados.js'), P = new Map(), poe = p => p && P.set(p.nome, m.fonte(p));
+m.LICOES.forEach(l => poe(l.prog)); u.UNIDADES.forEach(x => x.fases.forEach(f => { poe(f.prog); f.telas.forEach(t => { poe(t.prog); if (t.t === 'troca') t.op.forEach(o => poe(o.prog)); if (t.t === 'numeros') t.a.forEach(a => t.b.forEach(b => poe(u.conta(a, b)))); }); }));
+console.log(JSON.stringify([...P, [m.LIMPA.nome, m.LIMPA.asm]]))""" % (D, D)
 roms = {}
 for nome, src in json.loads(subprocess.check_output([NODE, "--input-type=module", "-e", js], text=True)):
     r = asm.assemble(src); assert r["ok"], (nome, r["errors"]); assert not any(r["rom"][:0x3C0]); roms[nome] = r["rom"][0x3C0:].hex()

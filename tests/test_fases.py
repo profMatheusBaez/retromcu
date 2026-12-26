@@ -1,0 +1,51 @@
+"""Joga as fases das unidades, errando de proposito antes de acertar. Uso: test_fases.py [sim|hw|URL do FPGA EDU] [pc|cel|xr] [pasta de prints] [fases, ex.: u1f1,u1f2]."""
+import os, sys
+from playwright.sync_api import sync_playwright
+R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); a = sys.argv[1:] + [""] * 4; mode = a[0] or "sim"; ap = a[1] or "pc"; out = a[2]; edu = mode.startswith("http"); B = mode if edu else "http://127.0.0.1:8100/"; H = {"X-RetroMCU": "1"}
+kw = dict(viewport=dict(width=1920, height=1080)) if ap == "pc" else dict(viewport=dict(width=390, height=844) if ap == "cel" else dict(width=414, height=896), device_scale_factor=2, has_touch=True, is_mobile=True)
+with sync_playwright() as p:
+    c = p.chromium.launch(executable_path="/usr/bin/chromium").new_context(bypass_csp=True, **kw); g = c.new_page(); er = []; g.on("pageerror", lambda e: er.append(str(e)))
+    g.on("response", lambda x: er.append(f"{x.status} {x.url}") if x.status >= 400 else None)
+    if not edu: assert c.request.post(B + "api/login", data={"pin": open(f"{R}/data/pin").read().strip()}, headers=H).ok and c.request.post(B + "api/connect", data={"mode": mode}, headers=H).ok
+    g.goto(B + "#licoes/u1"); g.wait_for_selector(".fases"); D = g.evaluate("async () => (await import(new URL('unidades-dados.js', document.baseURI))).UNIDADES.flatMap(u => u.fases.map(f => [f.id, f.telas.map(t => ({ ...t, val: 0 }))]))")
+    assert g.locator(".fases button:disabled").count() == 4; quais = a[3].split(",") if a[3] else [f for f, _ in D]; n = 0
+    shot = lambda s: out and g.screenshot(path=f"{out}/{ap}-{s}.png")
+    shot("u1"); fb = lambda ok=None: g.wait_for_selector("#lb .fb" + (".certo" if ok else ""), timeout=40000)
+    for fase, telas in D:
+        if fase not in quais: continue
+        g.goto(B + f"#licoes/{fase}")
+        for i, T in enumerate(telas):
+            g.wait_for_function("k => { const d = document.querySelector('#main').dataset; if (document.querySelector('#lb .note.bad')) throw Error(document.querySelector('#lb').textContent); return d.tela === k && d.pronta === '1'; }", arg=f"{fase}.{i}", timeout=30000)
+            g.wait_for_timeout(500); shot(f"{fase}{i}a"); t = T["t"]
+            if t == "iso":
+                for _ in range({"calc": 4, "abrir": 1, "receita": 4}[T["modo"]]):
+                    g.wait_for_selector(".ib.alvo", timeout=9000)
+                    if T["modo"] == "receita": g.wait_for_timeout(60); g.locator(".ib.alvo .tp").click(); g.wait_for_timeout(900); shot(f"{fase}{i}m{_}")
+                    else: g.locator(".ib.alvo .tp").click()
+            elif t == "passo": g.click("#lb .go")
+            elif t == "linha":
+                g.locator("#lr li").nth(0).click(); g.wait_for_function("d => document.querySelector('.dica')?.textContent === d", arg=T["dica"]); assert not g.locator("#lb .fb").count(); g.locator("#lr li").nth(T["alvo"]).click(); fb(True)
+            elif t == "conduza":
+                para = lambda: g.click("[data-a='0']")
+                def anda(k):
+                    for _ in range(k): v = g.evaluate("document.querySelector('#lr .at')?.textContent"); g.click("[data-a='1']"); g.wait_for_function("v => document.querySelector('#lr .at')?.textContent !== v", arg=v, timeout=9000); g.wait_for_timeout(120)
+                anda(1); para(); g.wait_for_function("d => document.querySelector('.dica')?.textContent === d", arg=T["cedo"]); anda(4); para(); g.wait_for_function("d => document.querySelector('.dica')?.textContent === d", arg=T["tarde"]); shot(f"{fase}{i}e"); anda(4); para(); fb(True)
+            elif t == "troca":
+                for k, v in ((0, "3"), (1, "5"), (2, None)):
+                    g.click(f"#lb [data-o='{k}']")
+                    if v: g.wait_for_function("v => document.querySelector('.dica')?.textContent.startsWith('O visor mostrou ' + v)", arg=v, timeout=40000); shot(f"{fase}{i}e{k}")
+                fb(True)
+            elif t == "numeros":
+                g.click("[data-x='4']"); g.click("[data-y='3']"); g.click("#rodar"); g.wait_for_function("document.querySelector('.dica')?.textContent.startsWith('O visor mostrou 7')", timeout=40000); shot(f"{fase}{i}e")
+                x, y = {"6": (2, 4), "9": (5, 4)}[T["alvo"]]; g.click(f"[data-x='{x}']"); g.click(f"[data-y='{y}']"); g.click("#rodar"); fb(True)
+            elif t == "ordem":
+                for k in range(5): g.click(f"[data-o='{k}']")
+            elif t in ("escolha", "prever"): g.click(f"#lb [data-o='{T.get('certa', 0)}']")
+            fb()
+            if t == "prever": v = g.evaluate("document.querySelector('#main').dataset.certa"); assert v in T["op"] and (g.locator("#lb .fb.certo").count() == 1) == (T["op"][0] == v), (fase, i, v)
+            if t == "escolha": assert g.locator("#lb .fb.certo").count() == 1
+            v = g.evaluate("[...document.querySelectorAll('#lf,#lb button,#lb p')].filter(e => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 || r.left < -1 || r.bottom > innerHeight + 1; }).length"); assert not v, (fase, i, "vaza")
+            g.wait_for_timeout(200); shot(f"{fase}{i}b"); g.click("#lb .fb .go"); n += 1
+        g.wait_for_function("k => document.querySelector('#main').dataset.tela === k", arg=f"{fase}.fim"); shot(f"{fase}fim")
+    assert g.evaluate("JSON.parse(localStorage['retromcu-fases']).length") == len(quais) and not er, er
+print(f"{'FPGA EDU' if edu else mode} {ap} {','.join(quais)}: {n} telas jogadas, com erros de proposito: PASS")
